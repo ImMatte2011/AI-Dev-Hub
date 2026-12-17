@@ -1,0 +1,15 @@
+# 3D & 2D CAD / Geometry
+cadquery-ocp
+cadquery
+ezdxf
+svgwrite
+trimesh
+
+# Physics & Scientific Computing
+numpy
+scipy
+pybullet
+
+# Electronics & Firmware
+platformio
+PySpice

@@ -1,0 +1,119 @@
+{
+  "policy": {
+    "allow_paid_by_default": false,
+    "never_silent_paid_fallback": true,
+    "enforce_openrouter_free_suffix": true
+  },
+  "fallback_order": ["groq", "nvidia", "openrouter_free", "gemini", "ollama"],
+  "providers": {
+    "groq": {
+      "name": "Groq (Free Tier)",
+      "type": "online",
+      "free_tier": true,
+      "requires_billing": false,
+      "enabled_by_env": "GROQ_API_KEY",
+      "base_url": "https://api.groq.com/openai/v1",
+      "default_model": "llama-3.3-70b-versatile",
+      "models": [
+        {
+          "id": "llama-3.3-70b-versatile",
+          "context_window": 128000,
+          "tools": true,
+          "notes": "Fast free-tier coding/reasoning; subject to RPM/TPD limits"
+        },
+        {
+          "id": "qwen/qwen3-32b",
+          "context_window": 131072,
+          "tools": true,
+          "notes": "Strong coding & tool calling on Groq free tier"
+        }
+      ]
+    },
+    "nvidia": {
+      "name": "NVIDIA NIM (Free Developer Tier)",
+      "type": "online",
+      "free_tier": true,
+      "requires_billing": false,
+      "enabled_by_env": "NVIDIA_NIM_API_KEY",
+      "base_url": "https://integrate.api.nvidia.com/v1",
+      "default_model": "qwen/qwen2.5-coder-32b-instruct",
+      "models": [
+        {
+          "id": "qwen/qwen2.5-coder-32b-instruct",
+          "context_window": 32768,
+          "tools": true,
+          "notes": "High-quality coding model on NVIDIA NIM free credits"
+        },
+        {
+          "id": "deepseek-ai/deepseek-v3.2",
+          "context_window": 128000,
+          "tools": true,
+          "notes": "Strong reasoning & multi-disciplinary problem solving"
+        }
+      ]
+    },
+    "openrouter_free": {
+      "name": "OpenRouter (:free models only)",
+      "type": "online",
+      "free_tier": true,
+      "requires_billing": false,
+      "enabled_by_env": "OPENROUTER_API_KEY",
+      "base_url": "https://openrouter.ai/api/v1",
+      "default_model": "qwen/qwen3-coder:free",
+      "models": [
+        {
+          "id": "qwen/qwen3-coder:free",
+          "context_window": 262000,
+          "tools": true,
+          "notes": "Free coding model; rate-limited per minute/day"
+        },
+        {
+          "id": "meta-llama/llama-3.3-70b-instruct:free",
+          "context_window": 131072,
+          "tools": true,
+          "notes": "General & coding fallback (:free)"
+        }
+      ]
+    },
+    "gemini": {
+      "name": "Google AI Studio / Gemini (Free Tier)",
+      "type": "online",
+      "free_tier": true,
+      "requires_billing": false,
+      "enabled_by_env": "GEMINI_API_KEY",
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "default_model": "gemini-2.5-flash",
+      "models": [
+        {
+          "id": "gemini-2.5-flash",
+          "context_window": 1048576,
+          "tools": true,
+          "notes": "Large context window; OpenAI-compatible endpoint"
+        }
+      ]
+    },
+    "ollama": {
+      "name": "Ollama (Local Offline Engine)",
+      "type": "local",
+      "free_tier": true,
+      "requires_billing": false,
+      "enabled_by_env": null,
+      "base_url_env": "OLLAMA_BASE_URL",
+      "default_model": "qwen2.5-coder:3b",
+      "models": [
+        {
+          "id": "qwen2.5-coder:3b",
+          "context_window": 32768,
+          "tools": true,
+          "notes": "Recommended lightweight local fallback for 16GB RAM + iGPU (~2GB)"
+        },
+        {
+          "id": "qwen2.5-coder:7b-instruct-q4_K_M",
+          "context_window": 32768,
+          "tools": true,
+          "notes": "Heavier local fallback (~4.7GB); slower on CPU-only"
+        }
+      ]
+    }
+  }
+}

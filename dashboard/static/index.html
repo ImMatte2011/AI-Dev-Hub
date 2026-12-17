@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-DEV-HUB Control Center</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --err: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5;
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 24px; border-bottom: 1px solid var(--border); background: var(--panel);
+    }
+    header h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.3px; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem;
+      border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge.ok { color: var(--ok); border-color: var(--ok); }
+    .badge.warn { color: var(--warn); border-color: var(--warn); }
+    .badge.err { color: var(--err); border-color: var(--err); }
+    nav {
+      display: flex; gap: 6px; padding: 10px 24px; border-bottom: 1px solid var(--border);
+      overflow-x: auto; background: #11161d;
+    }
+    nav button {
+      background: transparent; border: 1px solid transparent; color: var(--muted);
+      padding: 7px 13px; border-radius: 6px; cursor: pointer; font-size: 0.88rem;
+    }
+    nav button.active { background: var(--panel); color: var(--text); border-color: var(--border); }
+    main { max-width: 1160px; margin: 22px auto; padding: 0 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px;
+    }
+    .card h2, .card h3 { margin: 0 0 10px; font-size: 1rem; }
+    .kv { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #21262d; font-size: 0.88rem; }
+    .kv:last-child { border-bottom: none; }
+    .btn {
+      background: #21262d; color: var(--text); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.82rem;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.danger { border-color: var(--err); color: var(--err); }
+    .btn.warn { border-color: var(--warn); color: var(--warn); }
+    .section { display: none; }
+    .section.active { display: block; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #21262d; }
+    th { color: var(--muted); font-weight: 600; }
+    code { background: #0b0e14; padding: 2px 6px; border-radius: 4px; font-size: 0.84em; }
+    .thermal-banner {
+      margin-bottom: 16px; padding: 14px 16px; border-radius: 8px;
+      border: 1px solid var(--warn); background: rgba(210, 153, 34, 0.1);
+      display: none; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>AI-DEV-HUB <span class="badge ok">100% Free-First</span></h1>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span id="active-model-pill" class="badge">Active: --</span>
+      <button class="btn" onclick="refreshAll()">Refresh</button>
+    </div>
+  </header>
+
+  <nav>
+    <button class="active" onclick="showTab('overview', this)">Overview</button>
+    <button onclick="showTab('providers', this)">Providers &amp; Fallback</button>
+    <button onclick="showTab('models', this)">Models</button>
+    <button onclick="showTab('agents', this)">Agents &amp; Disciplines</button>
+    <button onclick="showTab('skills', this)">Skills</button>
+    <button onclick="showTab('projects', this)">Projects</button>
+    <button onclick="showTab('logs', this)">Logs</button>
+    <button onclick="showTab('settings', this)">Settings</button>
+  </nav>
+
+  <main>
+    <div id="thermal-banner" class="thermal-banner">
+      <div>
+        <strong>Thermal Alert:</strong> <span id="thermal-banner-msg"></span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn warn" onclick="sendThermalAction('throttle')">Throttle Processes</button>
+        <button class="btn danger" onclick="sendThermalAction('stop_all')">Stop All</button>
+        <button class="btn" onclick="sendThermalAction('snooze')">Snooze 30m</button>
+      </div>
+    </div>
+
+    <section id="tab-overview" class="section active">
+      <div class="grid">
+        <div class="card">
+          <h3>Services Health</h3>
+          <div class="kv"><span>Provider Proxy (:8082)</span><span id="svc-proxy">--</span></div>
+          <div class="kv"><span>Ollama Local (:11434)</span><span id="svc-ollama">--</span></div>
+          <div class="kv"><span>OpenCode Server (:4096)</span><span id="svc-opencode">--</span></div>
+        </div>
+        <div class="card">
+          <h3>Active Routing</h3>
+          <div class="kv"><span>Active Provider</span><span id="ov-provider">--</span></div>
+          <div class="kv"><span>Active Model</span><span id="ov-model">--</span></div>
+          <div class="kv"><span>Total Requests / Fallbacks</span><span id="ov-counts">--</span></div>
+        </div>
+        <div class="card">
+          <h3>PC Thermal Guard</h3>
+          <div class="kv"><span>Status</span><span id="th-status">--</span></div>
+          <div class="kv"><span>Temperature / CPU Load</span><span id="th-temp">--</span></div>
+          <div class="kv"><span>Controls</span>
+            <span>
+              <button class="btn warn" onclick="sendThermalAction('throttle')">Throttle</button>
+              <button class="btn danger" onclick="sendThermalAction('stop_all')">Stop</button>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-providers" class="section">
+      <div class="card">
+        <h2>Configured Providers (Paid Disabled by Default)</h2>
+        <p style="color:var(--muted); font-size:0.86rem;">Fallback order: <code id="fallback-order">--</code></p>
+        <table>
+          <thead><tr><th>Provider</th><th>Type</th><th>Cost</th><th>API Key</th><th>Default Model</th><th>Actions</th></tr></thead>
+          <tbody id="providers-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-models" class="section">
+      <div class="card">
+        <h2>Available Models (Online Free + Local Ollama)</h2>
+        <table>
+          <thead><tr><th>Provider</th><th>Model ID</th><th>Context</th><th>Tools</th><th>Notes</th></tr></thead>
+          <tbody id="models-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-agents" class="section">
+      <div class="grid">
+        <div class="card">
+          <h3>Coding Agents</h3>
+          <p style="font-size:0.88rem; color:var(--muted);">
+            Primary: <strong>OpenCode</strong> (Terminal TUI via <code>aihub code</code> or Web Server on port <code>4096</code>).<br/>
+            Proxy: <strong>Free Provider Fallback Proxy</strong> + optional <code>free-claude-code</code>.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Multi-Disciplinary Toolkits</h3>
+          <div class="kv"><span>3D / 2D CAD</span><span>CadQuery, OpenSCAD, FreeCAD, Blender MCP</span></div>
+          <div class="kv"><span>Physics Simulation</span><span>PyBullet, MuJoCo, ngspice</span></div>
+          <div class="kv"><span>Electronics &amp; HW</span><span>KiCad CLI, PlatformIO / Arduino CLI</span></div>
+          <div class="kv"><span>Run Lab Container</span><span><code>aihub lab</code></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-skills" class="section">
+      <div class="card">
+        <h2>Shared Skills (<code>skills/shared/</code>)</h2>
+        <table>
+          <thead><tr><th>Skill</th><th>Path</th><th>Description</th></tr></thead>
+          <tbody id="skills-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-projects" class="section">
+      <div class="card">
+        <h2>Projects (Stored Outside Docker in <code>projects/</code>)</h2>
+        <table>
+          <thead><tr><th>Project</th><th>Git</th><th>AGENTS.md</th><th>README</th></tr></thead>
+          <tbody id="projects-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-logs" class="section">
+      <div class="card">
+        <h2>Provider &amp; Fallback Events</h2>
+        <table>
+          <thead><tr><th>Timestamp</th><th>Event</th><th>Details</th></tr></thead>
+          <tbody id="logs-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="section">
+      <div class="card">
+        <h2>Environment &amp; Safety Settings</h2>
+        <div class="kv"><span>Binding</span><span><code>127.0.0.1</code> (Localhost only)</span></div>
+        <div class="kv"><span>Paid Model Policy</span><span>Blocked by default (<code>:free</code> enforced on OpenRouter)</span></div>
+        <div class="kv"><span>Thermal Thresholds</span><span id="set-thermal">--</span></div>
+        <div class="kv"><span>Backup / Restore</span><span><code>aihub backup</code> / <code>aihub restore</code></span></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function showTab(name, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function badge(ok, okText='ONLINE', errText='OFFLINE') {
+      return ok ? `<span class="badge ok">${okText}</span>` : `<span class="badge err">${errText}</span>`;
+    }
+
+    async function testProvider(pid) {
+      const res = await fetch(`/api/providers/test/${pid}`, { method: 'POST' });
+      const data = await res.json();
+      alert(data.ok ? `${pid}: OK (${data.latency_ms} ms)` : `${pid}: FAILED - ${data.error || data.status_code}`);
+    }
+
+    async function selectProvider(pid) {
+      await fetch('/api/providers/select', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider_id: pid })
+      });
+      refreshAll();
+    }
+
+    async function sendThermalAction(action) {
+      await fetch('/api/thermal/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, snooze_minutes: 30 })
+      });
+      alert(`Thermal action '${action}' queued for Thermal Guard.`);
+    }
+
+    async function refreshAll() {
+      const [ov, sk, pr, lg] = await Promise.all([
+        fetch('/api/overview').then(r => r.json()),
+        fetch('/api/skills').then(r => r.json()),
+        fetch('/api/projects').then(r => r.json()),
+        fetch('/api/logs').then(r => r.json()),
+      ]);
+
+      document.getElementById('svc-proxy').innerHTML = badge(ov.services.provider_proxy.online);
+      document.getElementById('svc-ollama').innerHTML = badge(ov.services.ollama.online);
+      document.getElementById('svc-opencode').innerHTML = badge(ov.services.opencode_server.online, 'RUNNING', 'STOPPED');
+
+      const rt = (ov.proxy && ov.proxy.runtime) || {};
+      document.getElementById('ov-provider').textContent = rt.active_provider || 'auto (idle)';
+      document.getElementById('ov-model').textContent = rt.active_model || '--';
+      document.getElementById('active-model-pill').textContent = `Active: ${rt.active_provider || 'auto'} / ${rt.active_model || '--'}`;
+      document.getElementById('ov-counts').textContent = `${rt.total_requests || 0} / ${rt.total_fallbacks || 0}`;
+
+      const th = ov.thermal || {};
+      document.getElementById('th-status').textContent = th.status || 'unknown';
+      document.getElementById('th-temp').textContent = `${th.temp_c ?? '--'} °C / ${th.cpu_pct ?? '--'}%`;
+      const banner = document.getElementById('thermal-banner');
+      if (th.status === 'warning' || th.status === 'critical') {
+        banner.style.display = 'flex';
+        document.getElementById('thermal-banner-msg').textContent = `${th.temp_c ?? '--'}°C (CPU ${th.cpu_pct ?? '--'}%) - ${th.message || ''}`;
+      } else {
+        banner.style.display = 'none';
+      }
+
+      document.getElementById('set-thermal').textContent = `Warn ${ov.settings.warn_celsius}°C / Crit ${ov.settings.crit_celsius}°C`;
+
+      const providers = (ov.proxy && ov.proxy.providers) || [];
+      document.getElementById('fallback-order').textContent = ((ov.proxy && ov.proxy.fallback_order) || []).join(' -> ');
+
+      const pTbody = document.getElementById('providers-tbody');
+      const mTbody = document.getElementById('models-tbody');
+      pTbody.innerHTML = '';
+      mTbody.innerHTML = '';
+      for (const p of providers) {
+        pTbody.innerHTML += `<tr>
+          <td><strong>${p.name}</strong><br/><code>${p.id}</code></td>
+          <td>${p.type}</td>
+          <td><span class="badge ok">${p.free_tier ? 'FREE' : 'PAID'}</span></td>
+          <td>${p.configured ? `<code>${p.key_masked || 'local'}</code>` : '<span class="badge warn">Not set</span>'}</td>
+          <td><code>${p.default_model || '--'}</code></td>
+          <td>
+            <button class="btn" onclick="testProvider('${p.id}')">Test</button>
+            <button class="btn" onclick="selectProvider('${p.id}')">Prefer</button>
+          </td>
+        </tr>`;
+        for (const m of (p.models || [])) {
+          mTbody.innerHTML += `<tr>
+            <td><code>${p.id}</code></td>
+            <td><code>${m.id}</code></td>
+            <td>${m.context_window || '--'}</td>
+            <td>${m.tools ? 'Yes' : 'No'}</td>
+            <td>${m.notes || ''}</td>
+          </tr>`;
+        }
+      }
+
+      const skTbody = document.getElementById('skills-tbody');
+      skTbody.innerHTML = sk.skills.map(s => `<tr><td><strong>${s.name}</strong></td><td><code>${s.path}</code></td><td>${s.description}</td></tr>`).join('') || '<tr><td colspan="3">No skills found</td></tr>';
+
+      const prTbody = document.getElementById('projects-tbody');
+      prTbody.innerHTML = pr.projects.map(p => `<tr><td><strong>${p.name}</strong></td><td>${p.has_git ? 'Yes' : 'No'}</td><td>${p.has_agents_md ? 'Yes' : 'No'}</td><td>${p.has_readme ? 'Yes' : 'No'}</td></tr>`).join('') || '<tr><td colspan="4">No projects yet in projects/</td></tr>';
+
+      const lgTbody = document.getElementById('logs-tbody');
+      lgTbody.innerHTML = lg.events.map(e => `<tr><td><code>${e.ts || ''}</code></td><td><strong>${e.event || ''}</strong></td><td><code>${JSON.stringify(e)}</code></td></tr>`).join('') || '<tr><td colspan="3">No fallback events recorded yet</td></tr>';
+    }
+
+    refreshAll();
+    setInterval(refreshAll, 15000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+name: ai-dev-hub
+
+services:
+  # ============================================================================
+  # 1. AI Provider Fallback Proxy (Free Online Providers -> Local Ollama)
+  # ============================================================================
+  provider-proxy:
+    build:
+      context: ./providers
+      dockerfile: Dockerfile
+    container_name: aihub-provider-proxy
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${AIHUB_PROXY_PORT:-8082}:8082"
+    env_file:
+      - .env
+    environment:
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./providers/config:/app/config:ro
+      - ./data/logs:/app/logs
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8082/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # ============================================================================
+  # 2. Web Control Center Dashboard (Localhost Only)
+  # ============================================================================
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: aihub-dashboard
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${AIHUB_DASHBOARD_PORT:-8090}:8080"
+    env_file:
+      - .env
+    environment:
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - PROXY_BASE_URL=http://provider-proxy:8082
+      - OPENCODE_BASE_URL=http://host.docker.internal:${AIHUB_OPENCODE_PORT:-4096}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./providers/config:/app/providers_config:ro
+      - ./opencode/config:/app/opencode_config:ro
+      - ./skills:/app/skills:ro
+      - ./data:/app/data
+      - ${AIHUB_PROJECTS_DIR:-./projects}:/app/projects:ro
+    depends_on:
+      provider-proxy:
+        condition: service_healthy
+    mem_limit: 256m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # ============================================================================
+  # 3. Multi-Disciplinary Engineering Sandbox (3D/2D CAD, Physics, Electronics)
+  # ============================================================================
+  engineering-lab:
+    build:
+      context: ./toolkits/engineering-lab
+      dockerfile: Dockerfile
+    container_name: aihub-engineering-lab
+    profiles: ["lab"]
+    restart: "no"
+    working_dir: /workspace/projects
+    volumes:
+      - ${AIHUB_PROJECTS_DIR:-./projects}:/workspace/projects
+      - lab_cache:/root/.cache
+    mem_limit: 2048m
+    cpus: 2.0
+    stdin_open: true
+    tty: true
+    command: ["sleep", "infinity"]
+
+volumes:
+  lab_cache:
+    name: aihub_lab_cache

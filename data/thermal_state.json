@@ -1,0 +1,8 @@
+﻿{
+    "ts":  "2026-12-17T20:38:44.9308392+01:00",
+    "snoozed":  false,
+    "message":  "System temperature normal",
+    "temp_c":  null,
+    "cpu_pct":  13,
+    "status":  "ok"
+}

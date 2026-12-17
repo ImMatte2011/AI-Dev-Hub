@@ -1,0 +1,39 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "aihub-fallback": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "AI-DEV-HUB Auto Fallback (Free Online -> Local Ollama)",
+      "options": {
+        "baseURL": "http://127.0.0.1:8082/v1"
+      },
+      "models": {
+        "aihub-auto": {
+          "name": "Auto Free Router (Groq -> NVIDIA -> OpenRouter:free -> Gemini -> Ollama)"
+        },
+        "groq/llama-3.3-70b-versatile": {
+          "name": "Groq Llama 3.3 70B (Free)"
+        },
+        "nvidia/qwen/qwen2.5-coder-32b-instruct": {
+          "name": "NVIDIA NIM Qwen 2.5 Coder 32B (Free)"
+        },
+        "openrouter_free/qwen/qwen3-coder:free": {
+          "name": "OpenRouter Qwen3 Coder (:free)"
+        }
+      }
+    },
+    "ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama (Local Offline)",
+      "options": {
+        "baseURL": "http://127.0.0.1:11434/v1"
+      },
+      "models": {
+        "qwen2.5-coder:3b": {
+          "name": "Qwen 2.5 Coder 3B (Local Lightweight)"
+        }
+      }
+    }
+  },
+  "model": "aihub-fallback/aihub-auto"
+}
